@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interstellar Translator</title>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Orbitron', sans-serif;
+            background: #0a0a1a;
+            overflow-x: hidden;
+            min-height: 100vh;
+            position: relative;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        /* Animated grid background */
+        .grid-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: 
+                linear-gradient(rgba(0, 255, 255, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 255, 255, 0.03) 1px, transparent 1px);
+            background-size: 60px 60px;
+            animation: gridMove 20s linear infinite;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        @keyframes gridMove {
+            0% { transform: translate(0, 0); }
+            100% { transform: translate(60px, 60px); }
+        }
+
+        /* Stars canvas */
+        canvas#starCanvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        .container {
+            position: relative;
+            z-index: 1;
+            background: rgba(10, 10, 30, 0.8);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(0, 255, 255, 0.3);
+            border-radius: 20px;
+            padding: 40px;
+            width: 100%;
+            max-width: 800px;
+            box-shadow: 0 0 40px rgba(0, 255, 255, 0.2), inset 0 0 40px rgba(0, 255, 255, 0.05);
+            animation: borderGlow 3s ease-in-out infinite alternate;
+        }
+
+        @keyframes borderGlow {
+            0% { box-shadow: 0 0 40px rgba(0, 255, 255, 0.2), inset 0 0 40px rgba(0, 255, 255, 0.05); }
+            100% { box-shadow: 0 0 60px rgba(179, 0, 255, 0.3), inset 0 0 60px rgba(179, 0, 255, 0.1); }
+        }
+
+        h1 {
+            color: #00ffff;
+            text-align: center;
+            font-size: 2.5rem;
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            margin-bottom: 10px;
+            text-shadow: 0 0 15px #00ffff, 0 0 30px #00ffff;
+            animation: glitch 2s infinite;
+        }
+
+        @keyframes glitch {
+            0%, 100% { transform: translate(0); }
+            20% { transform: translate(-2px, 2px); }
+            40% { transform: translate(-2px, -2px); }
+            60% { transform: translate(2px, 2px); }
+            80% { transform: translate(2px, -2px); }
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #b3b3ff;
+            margin-bottom: 30px;
+            font-size: 1rem;
+            letter-spacing: 1px;
+        }
+
+        .section {
+            border: 1px solid rgba(0, 255, 255, 0.2);
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 25px;
+            background: rgba(0, 255, 255, 0.03);
+            transition: all 0.3s ease;
+        }
+        .section:hover {
+            border-color: #00ffff;
+            box-shadow: 0 0 20px rgba(0, 255, 255, 0.2);
+        }
+
+        .section h2 {
+            color: #00ffff;
+            margin-bottom: 15px;
+            font-size: 1.3rem;
+            text-shadow: 0 0 5px #00ffff;
+        }
+
+        .drop-zone {
+            border: 2px dashed #00ffff;
+            border-radius: 15px;
+            padding: 30px;
+            text-align: center;
+            color: #00ffff;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin: 15px 0;
+            background: rgba(0, 255, 255, 0.02);
+        }
+        .drop-zone.dragover {
+            background: rgba(0, 255, 255, 0.1);
+            border-color: #b300ff;
+            box-shadow: 0 0 30px rgba(179, 0, 255, 0.3);
+        }
+        .drop-zone input { display: none; }
+
+        .url-input {
+            width: 100%;
+            padding: 15px;
+            background: rgba(0, 0, 0, 0.5);
+            border: 2px solid #00ffff;
+            border-radius: 10px;
+            color: #00ffff;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1rem;
+            letter-spacing: 1px;
+            margin: 10px 0;
+            outline: none;
+            transition: 0.3s;
+        }
+        .url-input:focus {
+            border-color: #b300ff;
+            box-shadow: 0 0 20px rgba(179, 0, 255, 0.3);
+        }
+        .url-input::placeholder {
+            color: rgba(0, 255, 255, 0.5);
+        }
+
+        select, .lang-select {
+            width: 100%;
+            padding: 12px 15px;
+            margin: 10px 0;
+            background: rgba(0, 0, 0, 0.5);
+            border: 2px solid #00ffff;
+            border-radius: 10px;
+            color: #00ffff;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1rem;
+            appearance: none;
+            cursor: pointer;
+            transition: 0.3s;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%2300ffff' d='M6 8L1 3h10z'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 15px center;
+        }
+        select:focus {
+            border-color: #b300ff;
+            box-shadow: 0 0 20px rgba(179, 0, 255, 0.3);
+        }
+
+        .btn {
+            background: transparent;
+            border: 2px solid #00ffff;
+            color: #00ffff;
+            padding: 15px 30px;
+            border-radius: 10px;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.1rem;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: all 0.3s;
+            width: 100%;
+            margin: 10px 0;
+            position: relative;
+            overflow: hidden;
+        }
+        .btn:hover:not(:disabled) {
+            background: rgba(0, 255, 255, 0.1);
+            box-shadow: 0 0 25px rgba(0, 255, 255, 0.4);
+            text-shadow: 0 0 10px #00ffff;
+        }
+        .btn:disabled {
+            border-color: #444;
+            color: #444;
+            cursor: not-allowed;
+        }
+
+        .loader-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin: 20px 0;
+            height: 40px;
+        }
+        .loader {
+            display: none;
+            width: 50px;
+            height: 50px;
+            border: 3px solid rgba(0, 255, 255, 0.1);
+            border-radius: 50%;
+            border-top-color: #00ffff;
+            animation: spin 1s linear infinite;
+            position: relative;
+        }
+        .loader::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 20px;
+            height: 20px;
+            background: #00ffff;
+            border-radius: 50%;
+            box-shadow: 0 0 20px #00ffff;
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        #status {
+            margin-top: 15px;
+            font-weight: bold;
+            text-align: center;
+            color: #00ffff;
+            min-height: 30px;
+        }
+
+        .player-area {
+            display: none;
+            margin-top: 30px;
+            border: 1px solid #b300ff;
+            border-radius: 15px;
+            padding: 15px;
+            background: rgba(179, 0, 255, 0.05);
+            animation: fadeInUp 0.5s;
+        }
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        video {
+            width: 100%;
+            border-radius: 10px;
+            outline: none;
+        }
+
+        .download-links {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 15px;
+            justify-content: center;
+        }
+        .download-links a {
+            color: #00ffff;
+            text-decoration: none;
+            border: 1px solid #00ffff;
+            padding: 10px 20px;
+            border-radius: 8px;
+            transition: 0.3s;
+            font-size: 0.9rem;
+            letter-spacing: 1px;
+        }
+        .download-links a:hover {
+            background: rgba(0, 255, 255, 0.1);
+            box-shadow: 0 0 15px #00ffff;
+        }
+
+        #fileName {
+            color: #b3b3ff;
+            margin-top: 5px;
+            font-size: 0.9rem;
+            text-align: center;
+        }
+
+        @media (max-width: 600px) {
+            .container {
+                padding: 20px;
+            }
+            h1 {
+                font-size: 1.8rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Animated grid -->
+    <div class="grid-bg"></div>
+    <!-- Stars canvas -->
+    <canvas id="starCanvas"></canvas>
+
+    <div class="container">
+        <h1>🌌 Translator X</h1>
+        <p class="subtitle">Upload file or paste URL — translate subtitles or dub voice</p>
+
+        <!-- File Upload Section -->
+        <div class="section">
+            <h2>📁 Upload Video File</h2>
+            <div class="drop-zone" id="dropZone">
+                <p>⬆️ Drag & drop or click to browse</p>
+                <input type="file" id="fileInput" accept="video/*">
+            </div>
+            <p id="fileName"></p>
+            <button class="btn" id="fileBtn" disabled>⚡ Translate Upload</button>
+        </div>
+
+        <!-- URL Section -->
+        <div class="section">
+            <h2>🔗 Paste Video URL</h2>
+            <input type="text" class="url-input" id="videoUrl" placeholder="https://www.youtube.com/watch?v=...">
+            <button class="btn" id="urlBtn">🌐 Download & Translate</button>
+        </div>
+
+        <!-- Language Selector -->
+        <select class="lang-select" id="targetLang">
+            <option value="hi">🇮🇳 Hindi</option>
+            <option value="en">🇺🇸 English</option>
+            <option value="ja">🇯🇵 Japanese</option>
+            <option value="zh-CN">🇨🇳 Chinese (Simplified)</option>
+            <option value="fr">🇫🇷 French</option>
+            <option value="de">🇩🇪 German</option>
+            <option value="es">🇪🇸 Spanish</option>
+            <option value="ar">🇸🇦 Arabic</option>
+        </select>
+
+        <!-- Mode Selector -->
+        <select id="mode">
+            <option value="subtitle">🎬 Subtitles Only</option>
+            <option value="dub">🔊 Dubbing (voice replacement)</option>
+        </select>
+
+        <!-- Loading -->
+        <div class="loader-container">
+            <div class="loader" id="loader"></div>
+        </div>
+
+        <!-- Status -->
+        <div id="status"></div>
+
+        <!-- Player & Downloads -->
+        <div class="player-area" id="playerArea">
+            <video id="videoPlayer" controls crossorigin="anonymous"></video>
+            <div class="download-links" id="downloadLinks">
+                <a id="downloadVideo" href="#" download>⬇️ Download Video</a>
+                <a id="downloadSub" href="#" download style="display:none;">📜 Download Subtitles (.vtt)</a>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Starfield Animation
+        const canvas = document.getElementById('starCanvas');
+        const ctx = canvas.getContext('2d');
+        let stars = [];
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            initStars();
+        }
+        function initStars() {
+            stars = [];
+            const count = Math.floor((canvas.width * canvas.height) / 4000);
+            for (let i = 0; i < count; i++) {
+                stars.push({
+                    x: Math.random() * canvas.width,
+                    y: Math.random() * canvas.height,
+                    radius: Math.random() * 2 + 0.5,
+                    speed: Math.random() * 0.5 + 0.1,
+                    opacity: Math.random()
+                });
+            }
+        }
+        function animateStars() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            stars.forEach(star => {
+                ctx.beginPath();
+                ctx.arc(star.x, star.y, star.radius, 0, Math.PI * 2);
+                ctx.fillStyle = `rgba(0, 255, 255, ${star.opacity})`;
+                ctx.fill();
+                star.y += star.speed;
+                if (star.y > canvas.height) {
+                    star.y = -5;
+                    star.x = Math.random() * canvas.width;
+                }
+            });
+            requestAnimationFrame(animateStars);
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+        animateStars();
+
+        // DOM elements
+        const fileInput = document.getElementById('fileInput');
+        const dropZone = document.getElementById('dropZone');
+        const fileName = document.getElementById('fileName');
+        const fileBtn = document.getElementById('fileBtn');
+        const urlBtn = document.getElementById('urlBtn');
+        const videoUrl = document.getElementById('videoUrl');
+        const targetLang = document.getElementById('targetLang');
+        const modeSelect = document.getElementById('mode');
+        const loader = document.getElementById('loader');
+        const statusDiv = document.getElementById('status');
+        const playerArea = document.getElementById('playerArea');
+        const videoPlayer = document.getElementById('videoPlayer');
+        const downloadVideo = document.getElementById('downloadVideo');
+        const downloadSub = document.getElementById('downloadSub');
+
+        let selectedFile = null;
+
+        // File handling
+        dropZone.addEventListener('click', () => fileInput.click());
+        fileInput.addEventListener('change', handleFile);
+        dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('dragover'); });
+        dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
+        dropZone.addEventListener('drop', e => {
+            e.preventDefault();
+            dropZone.classList.remove('dragover');
+            const files = e.dataTransfer.files;
+            if (files.length) { fileInput.files = files; handleFile(); }
+        });
+
+        function handleFile() {
+            const file = fileInput.files[0];
+            if (file) {
+                selectedFile = file;
+                fileName.textContent = `Selected: ${file.name}`;
+                fileBtn.disabled = false;
+            } else {
+                fileName.textContent = '';
+                fileBtn.disabled = true;
+            }
+            resetUI();
+        }
+
+        fileBtn.addEventListener('click', async () => {
+            if (!selectedFile) return;
+            const formData = new FormData();
+            formData.append('video', selectedFile);
+            formData.append('target_lang', targetLang.value);
+            formData.append('mode', modeSelect.value);
+            await executeRequest('/process-file', formData);
+        });
+
+        urlBtn.addEventListener('click', async () => {
+            const url = videoUrl.value.trim();
+            if (!url) { alert('Please paste a video URL'); return; }
+            const data = JSON.stringify({ url, target_lang: targetLang.value, mode: modeSelect.value });
+            await executeRequest('/process-url', data, true);
+        });
+
+        async function executeRequest(endpoint, body, isJson = false) {
+            resetUI();
+            loader.style.display = 'block';
+            statusDiv.textContent = 'Processing...';
+
+            try {
+                let options = { method: 'POST' };
+                if (isJson) {
+                    options.headers = { 'Content-Type': 'application/json' };
+                    options.body = body;
+                } else {
+                    options.body = body;
+                }
+
+                const response = await fetch(endpoint, options);
+                const data = await response.json();
+
+                if (data.success) {
+                    statusDiv.innerHTML = `✅ Done! ${data.detected_lang} → ${data.target_lang} (${data.mode})`;
+                    videoPlayer.innerHTML = '';
+                    const source = document.createElement('source');
+                    source.src = data.video_url;
+                    source.type = 'video/mp4';
+                    videoPlayer.appendChild(source);
+
+                    if (data.mode === 'subtitle' && data.subtitle_url) {
+                        const track = document.createElement('track');
+                        track.kind = 'subtitles';
+                        track.src = data.subtitle_url;
+                        track.srclang = data.target_lang;
+                        track.label = 'Translated';
+                        track.default = true;
+                        videoPlayer.appendChild(track);
+                        downloadSub.style.display = 'inline';
+                        downloadSub.href = data.subtitle_url;
+                    } else {
+                        downloadSub.style.display = 'none';
+                    }
+
+                    videoPlayer.load();
+                    playerArea.style.display = 'block';
+                    downloadVideo.href = data.video_url;
+                } else {
+                    statusDiv.textContent = '❌ Error: ' + data.error;
+                }
+            } catch (err) {
+                statusDiv.textContent = '❌ Network error: ' + err.message;
+            } finally {
+                loader.style.display = 'none';
+            }
+        }
+
+        function resetUI() {
+            playerArea.style.display = 'none';
+            statusDiv.textContent = '';
+            downloadSub.style.display = 'none';
+        }
+    </script>
+</body>
+</html>

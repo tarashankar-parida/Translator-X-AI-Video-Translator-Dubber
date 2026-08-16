@@ -1,0 +1,6 @@
+services:
+  - type: web
+    name: translator-x
+    runtime: docker
+    healthCheckPath: /health
+    dockerfilePath: ./Dockerfile
